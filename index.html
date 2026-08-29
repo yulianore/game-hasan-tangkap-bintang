@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <!-- Meta tag wajib agar tampilan pas & responsif di HP -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game Tangkap Bintang Hasan</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            background-color: #ffd1dc; /* Warna background pink pastel */
+            color: #333;
+            text-align: center;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        /* Tampilan Layar Awal (Start Screen) */
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #ffd1dc;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-start {
+            background-color: #ff4081;
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 2rem;
+            font-family: inherit;
+            border-radius: 50px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        /* Area Bermain */
+        #game-area {
+            position: relative;
+            width: 100vw;
+            height: 80vh;
+            background-color: #fff;
+            border-bottom: 5px solid #ff69b4;
+            overflow: hidden;
+        }
+
+        /* Area Skor */
+        #ui-area {
+            height: 20vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #score-label {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff1493;
+        }
+
+        /* Elemen Bintang */
+        .star {
+            position: absolute;
+            font-size: 4.5rem; /* Ukuran bintang besar agar gampang ditap jempol anak */
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        
+        .star:active {
+            transform: scale(1.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Layar Awal Sebelum Game Dimulai -->
+    <div id="start-screen">
+        <h1 style="color: #ff1493; font-size: 2.5rem; margin-bottom: 30px;">Halo Hasan! 👋</h1>
+        <button class="btn-start" onclick="mulaiGame()">⭐ MULAI MAIN ⭐</button>
+    </div>
+
+    <!-- Area Tempat Bintang Muncul -->
+    <div id="game-area"></div>
+
+    <!-- Area Skor Bawah -->
+    <div id="ui-area">
+        <div id="score-label">Skor: <span id="score">0</span></div>
+        <p style="margin: 5px 0 0 0; font-size: 1.2rem; color: #666;">Ayo tangkap bintangnya Hasan!</p>
+    </div>
+
+    <!-- PENGATURAN AUDIO (HANYA MEMUTAR FILE MP3 ANDA) -->
+    <audio id="sapaanAudio" src="sapaan.mp3" preload="auto"></audio>
+    <audio id="popSound" src="pop.mp3" preload="auto"></audio>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreElement = document.getElementById('score');
+        const startScreen = document.getElementById('start-screen');
+        const sapaanAudio = document.getElementById('sapaanAudio');
+        const popSound = document.getElementById('popSound');
+        
+        let score = 0;
+        let starTimer;
+
+        // Fungsi Memutar Suara Rekaman Asli Anda
+        function putarSuaraAsli() {
+            try {
+                sapaanAudio.currentTime = 0;
+                sapaanAudio.play();
+            } catch (err) {
+                console.log("File sapaan.mp3 tidak ditemukan");
+            }
+        }
+
+        // Dipanggil saat tombol "MULAI MAIN" ditekan
+        function mulaiGame() {
+            // Sembunyikan layar awal
+            startScreen.style.display = 'none';
+
+            // Putar rekaman suara Anda "Ayo tangkap bintangnya Hasan!"
+            putarSuaraAsli();
+
+            // Munculkan bintang pertama
+            createStar();
+            starTimer = setInterval(createStar, 2500); // Pindah otomatis tiap 2.5 detik
+        }
+
+        function getRandomPosition() {
+            const maxX = gameArea.clientWidth - 90;
+            const maxY = gameArea.clientHeight - 90;
+            const x = Math.max(10, Math.random() * maxX);
+            const y = Math.max(10, Math.random() * maxY);
+            return { x, y };
+        }
+
+        function createStar() {
+            const oldStar = document.querySelector('.star');
+            if (oldStar) oldStar.remove();
+
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.innerHTML = '⭐';
+            
+            const pos = getRandomPosition();
+            star.style.left = pos.x + 'px';
+            star.style.top = pos.y + 'px';
+
+            // Tangkap sentuhan di HP maupun klik di PC
+            star.addEventListener('touchstart', tapStar); 
+            star.addEventListener('mousedown', tapStar);
+
+            gameArea.appendChild(star);
+        }
+
+        function tapStar(e) {
+            e.preventDefault();
+
+            // Putar suara pop.mp3 jika ada
+            try {
+                popSound.currentTime = 0;
+                popSound.play();
+            } catch (err) {}
+
+            score++;
+            scoreElement.innerText = score;
+            
+            this.remove(); 
+            createStar();
+            
+            clearInterval(starTimer);
+            starTimer = setInterval(createStar, 2500);
+        }
+    </script>
+</body>
+</html>
